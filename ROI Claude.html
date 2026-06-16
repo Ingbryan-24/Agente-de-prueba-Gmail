@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora ROI de IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    min-height: 100vh;
+    color: #fff;
+    overflow-x: hidden;
+  }
+
+  /* Partículas de fondo */
+  .bg-particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: #00f5ff;
+    border-radius: 50%;
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 40px 20px 30px;
+  }
+  .header-badge {
+    display: inline-block;
+    border: 1px solid #00f5ff44;
+    border-radius: 30px;
+    padding: 6px 20px;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #00f5ff;
+    margin-bottom: 20px;
+    background: #00f5ff11;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 5vw, 48px);
+    font-weight: 900;
+    background: linear-gradient(90deg, #fff 0%, #00f5ff 50%, #a855f7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .subtitle {
+    color: #a0aec0;
+    font-size: 18px;
+    font-weight: 300;
+  }
+
+  /* STEPPER */
+  .stepper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    margin: 30px 0;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    position: relative;
+  }
+  .step-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid #4a5568;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.4s;
+    background: #1a1a2e;
+    z-index: 1;
+  }
+  .step-circle.active {
+    border-color: #00f5ff;
+    color: #00f5ff;
+    box-shadow: 0 0 20px #00f5ff66;
+    background: #00f5ff15;
+  }
+  .step-circle.done {
+    border-color: #00f5ff;
+    background: #00f5ff;
+    color: #0f0c29;
+  }
+  .step-label {
+    font-size: 11px;
+    color: #718096;
+    margin-top: 6px;
+    text-align: center;
+    white-space: nowrap;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .step-label.active { color: #00f5ff; }
+  .step-connector {
+    width: 80px;
+    height: 2px;
+    background: #2d3748;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .step-connector-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f5ff, #a855f7);
+    width: 0%;
+    transition: width 0.6s ease;
+  }
+
+  /* CARD */
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,245,255,0.15);
+    border-radius: 20px;
+    padding: 36px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    margin-bottom: 20px;
+  }
+
+  .step-panel { display: none; }
+  .step-panel.active { display: block; }
+
+  .step-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    color: #00f5ff;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .step-desc {
+    color: #718096;
+    margin-bottom: 28px;
+    font-size: 15px;
+  }
+
+  /* INPUTS */
+  .form-group {
+    margin-bottom: 22px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #a0aec0;
+    margin-bottom: 8px;
+  }
+  input[type="number"] {
+    width: 100%;
+    background: rgba(0,245,255,0.05);
+    border: 1px solid rgba(0,245,255,0.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    outline: none;
+    transition: all 0.3s;
+  }
+  input[type="number"]:focus {
+    border-color: #00f5ff;
+    box-shadow: 0 0 20px #00f5ff22;
+    background: rgba(0,245,255,0.08);
+  }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .input-hint {
+    font-size: 13px;
+    color: #4a5568;
+    margin-top: 4px;
+  }
+
+  /* CHECKBOXES */
+  .tasks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 14px;
+  }
+  .task-card {
+    background: rgba(0,245,255,0.03);
+    border: 1px solid rgba(0,245,255,0.12);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .task-card:hover {
+    border-color: rgba(0,245,255,0.35);
+    background: rgba(0,245,255,0.07);
+  }
+  .task-card.selected {
+    border-color: #00f5ff;
+    background: rgba(0,245,255,0.12);
+    box-shadow: 0 0 15px rgba(0,245,255,0.15);
+  }
+  .task-card input[type="checkbox"] { display: none; }
+  .task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .task-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .task-check {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #4a5568;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .task-card.selected .task-check {
+    background: #00f5ff;
+    border-color: #00f5ff;
+  }
+  .task-check::after {
+    content: '✓';
+    color: #0f0c29;
+    font-size: 12px;
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .task-card.selected .task-check::after { opacity: 1; }
+  .task-pct-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .task-pct-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f5ff, #a855f7);
+    border-radius: 2px;
+  }
+  .task-pct-label {
+    font-size: 12px;
+    color: #718096;
+    margin-bottom: 6px;
+  }
+
+  /* BOTONES */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 30px;
+  }
+  .btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 14px 32px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid rgba(0,245,255,0.3);
+    color: #00f5ff;
+  }
+  .btn-secondary:hover {
+    background: rgba(0,245,255,0.1);
+    border-color: #00f5ff;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #00f5ff, #0080ff);
+    color: #0f0c29;
+    box-shadow: 0 4px 20px rgba(0,245,255,0.35);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,245,255,0.5);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* RESULTADOS */
+  #results { display: none; }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .results-header h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(20px, 4vw, 32px);
+    background: linear-gradient(90deg, #00f5ff, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(0,245,255,0.15);
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #00f5ff, transparent);
+  }
+  .metric-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #718096;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .metric-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 34px);
+    font-weight: 700;
+    color: #00f5ff;
+    line-height: 1;
+  }
+  .metric-unit {
+    font-size: 13px;
+    color: #718096;
+    margin-top: 6px;
+  }
+
+  /* ROI CIRCLE */
+  .roi-circle-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .roi-circle {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: conic-gradient(#00f5ff 0deg, #a855f7 0deg, rgba(255,255,255,0.05) 0deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 0 40px rgba(0,245,255,0.25);
+    transition: background 1.5s ease;
+  }
+  .roi-inner {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .roi-pct {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #00f5ff;
+  }
+  .roi-label-sm {
+    font-size: 10px;
+    color: #718096;
+    letter-spacing: 1px;
+  }
+
+  /* CHARTS */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin: 24px 0;
+  }
+  .chart-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(0,245,255,0.1);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .chart-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: #00f5ff;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  canvas { max-height: 220px; }
+
+  /* PICTOGRAMA */
+  .pictogram {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 20px 0;
+  }
+  .pict-panel {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+  .pict-panel.with-ai {
+    border-color: rgba(0,245,255,0.25);
+    background: rgba(0,245,255,0.04);
+  }
+  .pict-panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .pict-panel:not(.with-ai) .pict-panel-title { color: #ef4444; }
+  .pict-panel.with-ai .pict-panel-title { color: #00f5ff; }
+  .pict-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    min-height: 80px;
+    align-items: center;
+  }
+  .pict-icon {
+    font-size: 22px;
+    filter: grayscale(1) opacity(0.35);
+    transition: all 0.3s;
+  }
+  .pict-icon.active {
+    filter: none;
+  }
+  .pict-icon.ai-active {
+    filter: drop-shadow(0 0 6px #00f5ff);
+  }
+  .pict-stat {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #718096;
+  }
+  .pict-stat strong { color: #fff; font-size: 18px; }
+
+  /* RESTART */
+  .restart-row {
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  /* GLOW LINE */
+  .glow-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00f5ff44, #a855f744, transparent);
+    margin: 30px 0;
+  }
+
+  @media (max-width: 600px) {
+    .card { padding: 22px; }
+    .step-connector { width: 40px; }
+    .pictogram { grid-template-columns: 1fr; }
+    .btn { padding: 12px 20px; font-size: 11px; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Partículas -->
+<div class="bg-particles" id="particles"></div>
+
+<div class="container">
+  <header>
+    <div class="header-badge">⚡ Inteligencia Artificial</div>
+    <h1>Calculadora ROI<br>de IA Empresarial</h1>
+    <p class="subtitle">Descubre cuánto puede ahorrar tu empresa con automatización inteligente</p>
+  </header>
+
+  <!-- STEPPER -->
+  <div class="stepper" id="stepper">
+    <div class="step-item">
+      <div class="step-circle active" id="sc1">1</div>
+      <div class="step-label active" id="sl1">Equipo</div>
+    </div>
+    <div class="step-connector"><div class="step-connector-fill" id="cf1"></div></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label" id="sl2">Tareas</div>
+    </div>
+    <div class="step-connector"><div class="step-connector-fill" id="cf2"></div></div>
+    <div class="step-item">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label" id="sl3">Costo IA</div>
+    </div>
+  </div>
+
+  <!-- FORMULARIO -->
+  <div id="form-section">
+    <!-- PASO 1 -->
+    <div class="card step-panel active" id="panel1">
+      <div class="step-title">PASO 01 — Tu Equipo</div>
+      <p class="step-desc">Cuéntanos sobre las personas que se beneficiarán de la automatización</p>
+
+      <div class="form-group">
+        <label>Número de empleados</label>
+        <input type="number" id="num_employees" placeholder="50" min="1">
+        <div class="input-hint">Empleados que realizan tareas repetitivas</div>
+      </div>
+      <div class="form-group">
+        <label>Salario mensual promedio (USD)</label>
+        <input type="number" id="avg_salary" placeholder="2500" min="1">
+        <div class="input-hint">Costo bruto mensual por empleado</div>
+      </div>
+      <div class="form-group">
+        <label>Horas semanales en tareas repetitivas</label>
+        <input type="number" id="repetitive_hours" placeholder="15" min="1" max="60">
+        <div class="input-hint">Promedio de horas que cada empleado dedica a tareas manuales</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goStep(2)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- PASO 2 -->
+    <div class="card step-panel" id="panel2">
+      <div class="step-title">PASO 02 — Tareas a Automatizar</div>
+      <p class="step-desc">Selecciona las tareas donde la IA puede tomar el control</p>
+
+      <div class="tasks-grid">
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.70">
+          <div class="task-header">
+            <div class="task-name">✉️ Redacción de Emails</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>70%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:70%"></div></div>
+        </label>
+
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.60">
+          <div class="task-header">
+            <div class="task-name">📊 Análisis de Excel</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>60%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:60%"></div></div>
+        </label>
+
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.80">
+          <div class="task-header">
+            <div class="task-name">🔍 Búsqueda de Información</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>80%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:80%"></div></div>
+        </label>
+
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.65">
+          <div class="task-header">
+            <div class="task-name">📑 Presentaciones</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>65%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:65%"></div></div>
+        </label>
+
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.75">
+          <div class="task-header">
+            <div class="task-name">💬 Consultas Internas</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>75%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:75%"></div></div>
+        </label>
+
+        <label class="task-card" onclick="toggleTask(this)">
+          <input type="checkbox" value="0.70">
+          <div class="task-header">
+            <div class="task-name">✍️ Creación de Contenido</div>
+            <div class="task-check"></div>
+          </div>
+          <div class="task-pct-label">Automatización estimada: <strong>70%</strong></div>
+          <div class="task-pct-bar"><div class="task-pct-fill" style="width:70%"></div></div>
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goStep(1)">← Atrás</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- PASO 3 -->
+    <div class="card step-panel" id="panel3">
+      <div class="step-title">PASO 03 — Inversión en IA</div>
+      <p class="step-desc">Último paso: ¿cuánto piensas invertir en herramientas de IA?</p>
+
+      <div class="form-group">
+        <label>Costo mensual de herramientas IA (USD)</label>
+        <input type="number" id="ai_cost" placeholder="500" min="0">
+        <div class="input-hint">ChatGPT Teams, Copilot, Claude, etc. — suma total mensual</div>
+      </div>
+
+      <div class="card" style="background: rgba(0,245,255,0.04); border-color: rgba(0,245,255,0.2); margin-top: 20px;">
+        <div style="font-size: 13px; color: #718096; letter-spacing: 1px; margin-bottom: 10px;">REFERENCIA DE PRECIOS TÍPICOS</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px;">
+          <div>• ChatGPT Teams: $25/usuario/mes</div>
+          <div>• Microsoft Copilot: $30/usuario/mes</div>
+          <div>• Claude Pro: $20/usuario/mes</div>
+          <div>• Gemini Business: $20/usuario/mes</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="goStep(2)">← Atrás</button>
+        <button class="btn btn-primary" onclick="calculate()">⚡ Calcular ROI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTADOS -->
+  <div id="results">
+    <div class="results-header">
+      <div class="header-badge" style="margin-bottom: 12px;">✅ Análisis Completado</div>
+      <h2>Tu Potencial de Ahorro con IA</h2>
+    </div>
+
+    <!-- MÉTRICAS PRINCIPALES -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Ahorro Mensual</div>
+        <div class="metric-value" id="r_monthly">$0</div>
+        <div class="metric-unit">dólares / mes</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Ahorro Anual</div>
+        <div class="metric-value" id="r_annual">$0</div>
+        <div class="metric-unit">dólares / año</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Tiempo Liberado</div>
+        <div class="metric-value" id="r_hours">0h</div>
+        <div class="metric-unit">horas / mes</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Equivalente FTE</div>
+        <div class="metric-value" id="r_fte">0</div>
+        <div class="metric-unit">personas liberadas</div>
+      </div>
+    </div>
+
+    <!-- ROI + RECUPERACIÓN -->
+    <div class="charts-grid">
+      <div class="chart-box" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <div class="chart-title" style="text-align:center">ROI de la Inversión</div>
+        <div class="roi-circle-wrap">
+          <div class="roi-circle" id="roi-circle">
+            <div class="roi-inner">
+              <div class="roi-pct" id="r_roi">0%</div>
+              <div class="roi-label-sm">RETORNO</div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center; margin-top: 14px; color: #718096; font-size: 14px;">
+          Recuperación en <strong id="r_payback" style="color:#00f5ff">0</strong> meses
+        </div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Proyección de Ahorro</div>
+        <canvas id="chart_roi"></canvas>
+      </div>
+    </div>
+
+    <!-- COMPARATIVA -->
+    <div class="glow-line"></div>
+    <div class="chart-title" style="text-align:center; margin-bottom: 16px;">Sin IA vs Con IA — Distribución del Tiempo</div>
+    <div class="pictogram">
+      <div class="pict-panel">
+        <div class="pict-panel-title">SIN IA</div>
+        <div class="pict-icons" id="pict_without"></div>
+        <div class="pict-stat"><strong id="pict_manual_h">0</strong> h/mes en tareas repetitivas</div>
+      </div>
+      <div class="pict-panel with-ai">
+        <div class="pict-panel-title">CON IA ⚡</div>
+        <div class="pict-icons" id="pict_with"></div>
+        <div class="pict-stat"><strong id="pict_saved_h">0</strong> h/mes liberadas para trabajo estratégico</div>
+      </div>
+    </div>
+
+    <div class="glow-line"></div>
+    <div class="chart-box">
+      <div class="chart-title">Mes de Recuperación de Inversión</div>
+      <canvas id="chart_payback"></canvas>
+    </div>
+
+    <div class="restart-row">
+      <button class="btn btn-secondary" onclick="restart()">↩ Nueva Consulta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Partículas
+(function() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 15) + 's';
+    p.style.animationDelay = (Math.random() * 15) + 's';
+    p.style.width = p.style.height = (1 + Math.random() * 2.5) + 'px';
+    container.appendChild(p);
+  }
+})();
+
+// STEPPER
+function goStep(n) {
+  // Validaciones
+  if (n === 2) {
+    const e = +document.getElementById('num_employees').value;
+    const s = +document.getElementById('avg_salary').value;
+    const h = +document.getElementById('repetitive_hours').value;
+    if (!e || !s || !h) { alert('Por favor completa todos los campos del Paso 1.'); return; }
+  }
+  if (n === 3) {
+    const sel = document.querySelectorAll('.task-card.selected');
+    if (sel.length === 0) { alert('Selecciona al menos una tarea a automatizar.'); return; }
+  }
+
+  [1,2,3].forEach(i => {
+    document.getElementById('panel'+i).classList.remove('active');
+    const sc = document.getElementById('sc'+i);
+    const sl = document.getElementById('sl'+i);
+    sc.classList.remove('active','done');
+    sl.classList.remove('active');
+    if (i < n) { sc.classList.add('done'); sc.innerHTML = '✓'; }
+    else if (i === n) { sc.classList.add('active'); sc.innerHTML = i; sl.classList.add('active'); }
+    else { sc.innerHTML = i; }
+  });
+
+  document.getElementById('cf1').style.width = n > 1 ? '100%' : '0%';
+  document.getElementById('cf2').style.width = n > 2 ? '100%' : '0%';
+
+  if (n <= 3) document.getElementById('panel'+n).classList.add('active');
+}
+
+function toggleTask(el) {
+  el.classList.toggle('selected');
+  const cb = el.querySelector('input[type="checkbox"]');
+  cb.checked = !cb.checked;
+}
+
+// CONTADOR ANIMADO
+function animateCounter(el, target, prefix, suffix, duration) {
+  const start = performance.now();
+  const startVal = 0;
+  function update(time) {
+    const elapsed = time - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(startVal + (target - startVal) * ease);
+    el.textContent = prefix + current.toLocaleString('es-ES') + suffix;
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+let chartRoi = null, chartPayback = null;
+
+function calculate() {
+  const employees = +document.getElementById('num_employees').value;
+  const salary = +document.getElementById('avg_salary').value;
+  const repHours = +document.getElementById('repetitive_hours').value;
+  const aiCost = +document.getElementById('ai_cost').value || 0;
+
+  const selectedTasks = document.querySelectorAll('.task-card.selected input');
+  let avgAutomation = 0;
+  selectedTasks.forEach(t => avgAutomation += parseFloat(t.value));
+  if (selectedTasks.length > 0) avgAutomation /= selectedTasks.length;
+
+  const hourlyRate = salary / 160;
+  const totalMonthlyRepHours = employees * repHours * 4.33;
+  const savedHours = totalMonthlyRepHours * avgAutomation;
+  const grossSaving = savedHours * hourlyRate;
+  const netSaving = grossSaving - aiCost;
+  const annualSaving = netSaving * 12;
+  const roi = aiCost > 0 ? ((annualSaving - aiCost * 12) / (aiCost * 12)) * 100 : 9999;
+  const paybackMonths = aiCost > 0 ? aiCost / netSaving : 0;
+  const fte = savedHours / 160;
+
+  // Mostrar resultados
+  document.getElementById('form-section').style.display = 'none';
+  document.getElementById('stepper').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+
+  setTimeout(() => {
+    const mEl = document.getElementById('r_monthly');
+    const aEl = document.getElementById('r_annual');
+    const hEl = document.getElementById('r_hours');
+    const fEl = document.getElementById('r_fte');
+
+    animateCounter(mEl, Math.round(netSaving), '$', '', 1500);
+    animateCounter(aEl, Math.round(annualSaving), '$', '', 1800);
+    animateCounter(hEl, Math.round(savedHours), '', 'h', 1200);
+    animateCounter(fEl, Math.round(fte * 10) / 10, '', '', 1000);
+
+    // ROI circle
+    const roiCapped = Math.min(roi, 999);
+    const roiEl = document.getElementById('r_roi');
+    animateCounter(roiEl, Math.round(roiCapped), '', '%', 2000);
+
+    const deg = Math.min((roiCapped / 500) * 360, 340);
+    setTimeout(() => {
+      document.getElementById('roi-circle').style.background =
+        `conic-gradient(#00f5ff 0deg, #a855f7 ${deg * 0.6}deg, transparent ${deg}deg, rgba(255,255,255,0.05) ${deg}deg)`;
+    }, 200);
+
+    document.getElementById('r_payback').textContent = paybackMonths > 0 ? paybackMonths.toFixed(1) : '< 1';
+
+    // Pictograma
+    const totalIcons = 10;
+    const savedIcons = Math.round((savedHours / totalMonthlyRepHours) * totalIcons);
+    const withoutEl = document.getElementById('pict_without');
+    const withEl = document.getElementById('pict_with');
+    withoutEl.innerHTML = '';
+    withEl.innerHTML = '';
+    for (let i = 0; i < totalIcons; i++) {
+      const ic = document.createElement('div');
+      ic.className = 'pict-icon active';
+      ic.textContent = '👤';
+      withoutEl.appendChild(ic);
+    }
+    for (let i = 0; i < totalIcons; i++) {
+      const ic = document.createElement('div');
+      ic.className = 'pict-icon';
+      ic.textContent = i < (totalIcons - savedIcons) ? '👤' : '🤖';
+      ic.classList.add(i < (totalIcons - savedIcons) ? 'active' : 'ai-active');
+      withEl.appendChild(ic);
+    }
+    document.getElementById('pict_manual_h').textContent = Math.round(totalMonthlyRepHours);
+    document.getElementById('pict_saved_h').textContent = Math.round(savedHours);
+
+    // Gráfica ROI acumulado
+    const months = Array.from({length: 13}, (_, i) => i);
+    const withoutAI = months.map(m => m * employees * salary);
+    const withAI = months.map(m => m * (employees * salary - netSaving) + m * aiCost);
+    const savings = months.map(m => m * netSaving);
+
+    if (chartRoi) chartRoi.destroy();
+    const ctx1 = document.getElementById('chart_roi').getContext('2d');
+    chartRoi = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        labels: months.map(m => m === 0 ? 'Inicio' : `Mes ${m}`),
+        datasets: [{
+          label: 'Ahorro Acumulado',
+          data: savings,
+          borderColor: '#00f5ff',
+          backgroundColor: 'rgba(0,245,255,0.08)',
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#00f5ff',
+          pointRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#a0aec0', font: { family: 'Rajdhani' } } } },
+        scales: {
+          x: { ticks: { color: '#718096' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: {
+            ticks: { color: '#718096', callback: v => '$' + v.toLocaleString() },
+            grid: { color: 'rgba(255,255,255,0.04)' }
+          }
+        }
+      }
+    });
+
+    // Gráfica payback mensual
+    const pbMonths = 12;
+    const cumulativeCost = Array.from({length: pbMonths + 1}, (_, i) => i * aiCost);
+    const cumulativeSaving = Array.from({length: pbMonths + 1}, (_, i) => i * grossSaving);
+
+    if (chartPayback) chartPayback.destroy();
+    const ctx2 = document.getElementById('chart_payback').getContext('2d');
+    chartPayback = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: Array.from({length: pbMonths}, (_, i) => `Mes ${i + 1}`),
+        datasets: [
+          {
+            label: 'Costo IA',
+            data: Array(pbMonths).fill(aiCost),
+            backgroundColor: 'rgba(168,85,247,0.6)',
+            borderColor: '#a855f7',
+            borderWidth: 1,
+            borderRadius: 4,
+          },
+          {
+            label: 'Ahorro Bruto',
+            data: Array(pbMonths).fill(grossSaving),
+            backgroundColor: 'rgba(0,245,255,0.4)',
+            borderColor: '#00f5ff',
+            borderWidth: 1,
+            borderRadius: 4,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#a0aec0', font: { family: 'Rajdhani' } } } },
+        scales: {
+          x: { ticks: { color: '#718096' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: {
+            ticks: { color: '#718096', callback: v => '$' + v.toLocaleString() },
+            grid: { color: 'rgba(255,255,255,0.04)' }
+          }
+        }
+      }
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 100);
+}
+
+function restart() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('form-section').style.display = 'block';
+  document.getElementById('stepper').style.display = 'flex';
+  // Reset
+  document.getElementById('num_employees').value = '';
+  document.getElementById('avg_salary').value = '';
+  document.getElementById('repetitive_hours').value = '';
+  document.getElementById('ai_cost').value = '';
+  document.querySelectorAll('.task-card.selected').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.task-card input').forEach(c => c.checked = false);
+  goStep(1);
+}
+</script>
+</body>
+</html>
